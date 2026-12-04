@@ -9,3 +9,5 @@ __pycache__/
 *.sqlite3-shm
 .venv-fontbakery/
 wheelhouse/
+intake_zip/
+*.zip
