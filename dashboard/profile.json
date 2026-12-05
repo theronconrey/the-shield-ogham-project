@@ -8,7 +8,7 @@
     "Foundry": "Fimbul Foundry, vendor ID FMBL (registration requested, awaiting reply)",
     "Fonts license": "SIL OFL 1.1, Reserved Font Name 'Modern Compact Shield Ogham'",
     "Code license": "GPL-3.0-or-later",
-    "Historical claim": "Modern convention; independent historical review required before any historical claim",
+    "Historical claim": "None. The design is a modern interpretation and has not been independently reviewed against the manuscript; no review is planned (owner decision, 2026-12-05). No output may claim historical accuracy.",
     "Platform testing": "Community-reported via GitHub issues; not a release gate (owner decision, 2026-12-05)"
   },
   "planned_stages": [
@@ -19,7 +19,8 @@
     },
     {
       "id": "historical-review",
-      "label": "Independent historical review"
+      "label": "Independent historical review (not planned)",
+      "required": false
     },
     {
       "id": "human-proof",
@@ -42,9 +43,10 @@
       "required": false
     },
     {
-      "label": "Independent historical review",
+      "label": "Independent historical review (not planned)",
       "kind": "approve",
-      "scope": "historical"
+      "scope": "historical",
+      "required": false
     },
     {
       "label": "License and attribution",

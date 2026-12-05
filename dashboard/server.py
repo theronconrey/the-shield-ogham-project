@@ -89,7 +89,7 @@ def snapshot(con, run, with_detail=True):
             note = (f"Human APPROVE decision {d['id']} by {d['actor']} on {d['created_at']}, bound to this revision's source hash." if d else
                     f"Approved earlier (decision {other['id']}) for a different revision; this revision needs its own approval." if other else
                     "No human APPROVE decision recorded in the ledger.")
-            gates.append({"label": g["label"], "required": True, "state": "PASS" if d else "PENDING", "note": note})
+            gates.append({"label": g["label"], "required": g.get("required", True), "state": "PASS" if d else "PENDING", "note": note})
         elif k == "event":
             done = con.execute("SELECT created_at FROM events WHERE family_id=? AND kind=? ORDER BY id DESC LIMIT 1", (r["fid"], g["event"])).fetchone()
             pend = con.execute("SELECT created_at,payload_json FROM events WHERE family_id=? AND kind=? ORDER BY id DESC LIMIT 1", (r["fid"], g["pending_event"])).fetchone()

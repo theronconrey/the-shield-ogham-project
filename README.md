@@ -102,11 +102,11 @@ Use v0.430 as the saved design baseline and v0.460 as the last complete source h
 
 For each new font family, define its own design contract and required release checks. Historical fidelity, ornamentation, variable axes and physical proof requirements may differ between families.
 
-The local agent should obtain the manuscript reference, identify each glyph independently, record stroke count, direction, nesting and stemline relationships, and compare them with the current geometry. Record folio, crop coordinates, source URL, retrieval date, image hash and review findings. Where historical evidence is ambiguous, mark the finding unresolved rather than silently choosing a form.
+If a review against the manuscript is ever carried out, it should identify each glyph independently, record stroke count, direction, nesting and stemline relationships, and compare them with the current geometry. Record folio, crop coordinates, source URL, retrieval date, image hash and review findings. Where historical evidence is ambiguous, mark the finding unresolved rather than silently choosing a form.
 
 Run geometric validation, dot clearance checks, build compilation, binary table checks, Unicode and Latin shaping, variable instance tests, kerning and stemline continuity, rasterization, font sanitization and FontBakery. Platform testing is community-reported. Require visual review and physical-size proof where applicable. Log every pass, command, report, artifact and approval in the local SQL evidence database. Publish per-family reports to the dashboard. Release only against an explicit approved manifest.
 
-The current design is historically informed but not an independently certified manuscript transcription. Independent historical verification remains a release gate. Cross-platform results are community-reported and are not a release gate. Automated geometry tests cannot establish historical correctness or tattoo suitability.
+**Historical status.** The design has not been independently reviewed against the manuscript, and no such review is currently planned. It is a modern interpretation, not a diplomatic transcription, and it makes no claim of historical accuracy. The references above are sources of inspiration, not certification.
 
 ## Engineering references
 

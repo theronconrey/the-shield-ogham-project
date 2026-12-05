@@ -66,4 +66,6 @@ Status: **Owner decisions of 2026-12-04 recorded; implemented in `source/working
 
 ## 6. Out of scope
 
-**Owner decision, 2026-12-05:** macOS and Windows testing (and other platforms and applications) is community-reported through GitHub issues (`.github/ISSUE_TEMPLATE/platform-report.yml`) and is not a release gate; the README lists what was and was not tested. Still out of scope here: CoreText FeatureVariations support, Word's inability to set custom axes, GDI behavior, the historical audit, physical proof and release. Microsoft Font Validator and `ftxvalidator` wait for that platform testing. This plan does not make the font release-ready.
+**Owner decision, 2026-12-05:** macOS and Windows testing (and other platforms and applications) is community-reported through GitHub issues (`.github/ISSUE_TEMPLATE/platform-report.yml`) and is not a release gate; the README lists what was and was not tested. Still out of scope here: CoreText FeatureVariations support, Word's inability to set custom axes, GDI behavior, physical proof and release.
+
+**Owner decision, 2026-12-05:** an independent historical review is not planned. It is not a release gate. The font makes no claim of historical accuracy; the README says so, and the dashboard shows the gate as "not planned". Microsoft Font Validator and `ftxvalidator` wait for that platform testing. This plan does not make the font release-ready.
