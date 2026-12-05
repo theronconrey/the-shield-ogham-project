@@ -1,9 +1,12 @@
 ![THERON MAQI THERON AVI THERON in Modern Compact Shield Ogham](docs/banner.png)
 
+# The Shield Ogham Project
 
-The principal reference for this project is **folio 170r**, specifically the Shield Ogham example reproduced as Figure 2 in Deborah Hayden's University of Glasgow article. Shield Ogham places the strokes above the stemline, using curved forms in different orientations to distinguish letter groups. Hayden explains that these forms resemble the boss of a shield. The first group, B L F S N, uses upward-facing arches.
+The Shield Ogham Project develops **Modern Compact Shield Ogham**, an open font that renders the Ogham alphabet in a shield-style form inspired by the Shield Ogham example in the Book of Ballymote. It covers the native Ogham letters (U+1681–U+1694) and the feather marks, with Latin keyboard aliases, selectable terminal styles, and an optional ornament mode that fills negative space with dots. The font ships as static TTFs, a TrueType Collection and a variable font, released under the SIL Open Font License. The alphabet is a modern design convention, not a claim of historical accuracy or certification. Each build and check is recorded as durable evidence in a local SQLite ledger.
 
 ## Primary and scholarly references
+
+The principal reference for this project is **folio 170r**, specifically the Shield Ogham example reproduced as Figure 2 in Deborah Hayden's University of Glasgow article. Shield Ogham places the strokes above the stemline, using curved forms in different orientations to distinguish letter groups. Hayden explains that these forms resemble the boss of a shield. The first group, B L F S N, uses upward-facing arches.
 
 | Reference | Use |
 | --- | --- |
