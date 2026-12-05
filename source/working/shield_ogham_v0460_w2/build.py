@@ -69,9 +69,9 @@ def finish_tables(font):
 def build(bold,decor):
     w=4.25 if bold else 3.5; style='Bold' if bold else 'Regular'; suffix=('Ornamented' if decor else '')+style
     fam=FAMILY+(' Orn' if decor else ''); full=FAMILY+' '+('Ornamented ' if decor else '')+style
-    order=['.notdef','space','break']+list(G)+term.NAMES+sep.NAMES; glyphs={}; metrics={}
+    order=['.notdef','space']+list(G)+term.NAMES+sep.NAMES; glyphs={}; metrics={}
     for k in order:
-        geo=shape(k,w,decor); glyphs[k]=outline(geo); adv=420 if k in ('space','break',*sep.NAMES) else 840 if k in term.NAMES else ADV
+        geo=shape(k,w,decor); glyphs[k]=outline(geo); adv=420 if k in ('space',*sep.NAMES) else 840 if k in term.NAMES else ADV
         metrics[k]=(adv, glyphs[k].xMin if hasattr(glyphs[k],'xMin') else (round(geo.bounds[0]*SCALE) if geo is not None else 0))
     cmap={32:'space',0x1680:'space',0xa0:'space'}
     for i,k in enumerate(G):

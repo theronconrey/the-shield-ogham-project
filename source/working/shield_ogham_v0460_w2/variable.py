@@ -120,11 +120,11 @@ def glyph(key,w):
     return g
 
 def master(w,path):
-    order=['.notdef','space','break']+list(base.G)+term.NAMES+sep.NAMES+[k+'.orn' for k in base.G if base.G[k]['dots']]
+    order=['.notdef','space']+list(base.G)+term.NAMES+sep.NAMES+[k+'.orn' for k in base.G if base.G[k]['dots']]
     glyphs={k:glyph(k,w) for k in order}; metrics={}
     for k,g in glyphs.items():
         if g.numberOfContours: g.recalcBounds(None)
-        metrics[k]=(420 if k in ('space','break',*sep.NAMES) else 840 if k in term.NAMES else 1680,getattr(g,'xMin',0))
+        metrics[k]=(420 if k in ('space',*sep.NAMES) else 840 if k in term.NAMES else 1680,getattr(g,'xMin',0))
     cmap={32:'space',0x1680:'space',0xa0:'space'}
     for i,k in enumerate(base.G):
         cmap[0x1681+i]=k
