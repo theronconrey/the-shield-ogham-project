@@ -314,6 +314,19 @@ def cmd_run(args):
         rec.check(pid, "ots", "sanitize", "PASS" if rc == 0 else "FAIL", "OTS accepts the file", artifact=aid, case=f"file={name}", actual={"exit_code": rc}, message=(out + err).strip()[:500])
     print("ots:", rec.end(pid))
 
+    # 4b. static vs VF tolerance, and shaping against an earlier recorded run
+    pid = rec.begin("vf-static-tolerance", isha)
+    rc, out, err = rec.cmd(pid, 1, ["python3", "-I", str(ROOT / "tools" / "vf_static_tolerance.py"), str(work / "dist")], work)
+    rec.check(pid, "project", "vf_static_tolerance", "PASS" if rc == 0 else "FAIL", "static vs VF within tolerance (advance 0, bbox 3, shape 12%)", actual={"exit_code": rc}, message=out.strip()[:1500] or err[-500:])
+    print("vf-static-tolerance:", rec.end(pid))
+    if args.against_run:
+        old = ROOT / "runs" / str(args.against_run) / "work" / "dist"
+        pid = rec.begin("shaping-matrix", isha)
+        rc, out, err = rec.cmd(pid, 1, ["python3", "-I", str(ROOT / "tools" / "shaping_matrix.py"), str(old), str(work / "dist")], work)
+        rec.check(pid, "project", "shaping_matrix", "PASS" if rc == 0 else "FAIL", f"hb-shape output identical to run {args.against_run}",
+                  actual={"exit_code": rc, "against_run": args.against_run}, message=out.strip()[-1500:] or err[-500:])
+        print("shaping-matrix:", rec.end(pid))
+
     # 5. FontBakery (unconfigured; statics as one family, VF separately)
     for profile in ("universal", "opentype"):
         for group, files in (("statics", statics), ("vf", [vf] if vf else [])):
@@ -394,7 +407,8 @@ def main():
     p = sub.add_parser("import"); p.add_argument("--family", required=True); p.add_argument("--family-name"); p.add_argument("--label", required=True)
     p.add_argument("--kind", required=True, choices=["BASELINE", "CANDIDATE", "WORKING", "RELEASE"]); p.add_argument("--parent"); p.add_argument("--path", required=True); p.add_argument("--note")
     p.set_defaults(fn=cmd_import)
-    p = sub.add_parser("run"); p.add_argument("--family", required=True); p.add_argument("--revision", required=True); p.add_argument("--intent", required=True); p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("run"); p.add_argument("--family", required=True); p.add_argument("--revision", required=True); p.add_argument("--intent", required=True)
+    p.add_argument("--against-run", type=int, help="earlier run whose binaries the shaping matrix compares against"); p.set_defaults(fn=cmd_run)
     p = sub.add_parser("status"); p.add_argument("--run", type=int); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("waive"); p.add_argument("--run", type=int, required=True); p.add_argument("--check", required=True, help="tool:check_key, e.g. fontbakery:opentype/code_pages")
     p.add_argument("--code", required=True, help="FontBakery message code"); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_waive)
