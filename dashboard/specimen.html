@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Specimen</title>
+<style>
+:root{--bg:#fcfaf5;--fg:#141820;--muted:#6b7280;--line:#d8d4c8;--card:#fff;--accent:#2d4a7a}
+body.dark{--bg:#12151c;--fg:#eceae4;--muted:#9aa3b2;--line:#2a2f3a;--card:#1a1f29;--accent:#8fb0e8}
+*{box-sizing:border-box}body{margin:0;padding:18px;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+h2{font-size:15px;margin:22px 0 8px}.muted{color:var(--muted)}.mini{font-size:12px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.controls label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.controls input[type=range]{width:150px}.controls select,.controls input[type=text]{font:inherit;padding:3px 6px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px}
+.feat{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--fg)}.feat label{flex-direction:row;align-items:center;gap:4px;color:var(--fg)}
+button{font:inherit;padding:3px 9px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:5px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+textarea{width:100%;min-height:60px;font:15px system-ui,sans-serif;padding:8px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;margin-top:10px}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-top:10px;overflow-x:auto}
+#sample{white-space:pre-wrap;line-height:1.5}
+.ladder div{display:flex;gap:14px;align-items:baseline;white-space:nowrap}.ladder span.sz{width:48px;flex:none;font-size:12px;color:var(--muted);font-family:system-ui}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.cell{border:1px solid var(--line);border-radius:6px;background:var(--card);padding:8px 4px 4px;text-align:center;overflow:hidden}
+.cell .g{font-size:54px;line-height:1.3;white-space:nowrap;min-height:70px}.cell .c{font-size:11px;color:var(--muted);font-family:system-ui}
+.proofs img{max-width:100%;border:1px solid var(--line);border-radius:6px;margin:6px 0 14px;background:#fcfaf5;display:block}
+code,pre{font-family:ui-monospace,monospace;font-size:12px}pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+#checklist li{margin:4px 0}.note{border-left:3px solid var(--accent);padding:4px 10px;margin:10px 0;color:var(--muted)}
+</style></head><body>
+<div id="status" class="muted">Loading the font artifacts from the ledger…</div>
+<div id="app" hidden>
+<div class="controls">
+  <label>Face<select id="face"></select></label>
+  <label>Size <span id="sizeV" class="mini"></span><input type="range" id="size" min="16" max="240" value="96"></label>
+  <label id="wghtL">Weight (wght) <span id="wghtV" class="mini"></span><input type="range" id="wght" min="400" max="700" step="1" value="400"></label>
+  <label id="ornL" class="feat"><span style="display:flex;gap:4px;align-items:center;color:var(--fg)"><input type="checkbox" id="orn"> Ornamentation (ORNM = 1)</span></label>
+  <label>Word spacing <span id="wsV" class="mini"></span><input type="range" id="ws" min="0" max="1.5" step="0.05" value="0"></label>
+  <label>Letter spacing <span id="lsV" class="mini"></span><input type="range" id="ls" min="0" max="0.5" step="0.01" value="0"></label>
+  <label><span style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="dark"> Dark background</span></label>
+</div>
+<div class="controls" style="margin-top:8px"><span class="mini muted">Features:</span><div class="feat" id="feats"></div>
+  <span class="mini muted">Samples:</span><span id="samples"></span></div>
+<textarea id="text" spellcheck="false">THERON MAQI THERON AVI THERON</textarea>
+<div class="stage"><div id="sample"></div></div>
+
+<h2>Size ladder</h2><div class="stage ladder" id="ladder"></div>
+<h2>Glyphs in this face</h2><div class="grid" id="grid"></div>
+
+<h2>Proof sheets (rendered from the release binaries)</h2><div class="proofs" id="proofs"></div>
+
+<h2>What to look at</h2>
+<ul id="checklist"></ul>
+<h2>Recording a visual approval</h2>
+<div class="note">This page cannot record approvals. Only you can, in a terminal, so that nothing here can be faked. When you are satisfied, run:</div>
+<pre id="cmd"></pre>
+</div>
+<script>
+const $=id=>document.getElementById(id), q=new URLSearchParams(location.search);
+const NAMES={Regular:'Regular',Bold:'Bold',OrnamentedRegular:'Ornamented Regular',OrnamentedBold:'Ornamented Bold',VF:'Variable font (wght, ORNM)'};
+const SAMPLES={'Name':'THERON MAQI THERON AVI THERON','Ogham U+1681–1694':'ᚁᚂᚃᚄᚅᚆᚇᚈᚉᚊᚋᚌᚍᚎᚏᚐᚑᚒᚓᚔ',
+ 'A–Z keys':'ABCDEFGHILMNOQRSTUVXZ','Terminals':'(THERON) [MAQI] <AVI> {THERON} `NG|','Separators':'THERON:MAQI;AVIxTHERON','Spaces':'THERON MAQI AVI THERON'};
+const FEATS=['kern','dlig','ss01','ss02','ss03','ss04','ss05'];
+const CHECK=['Stemline is continuous through letters, terminals and separators','Stroke weights look even; Bold is clearly bolder than Regular','Ornamental dots sit clear of the strokes in every letter','Terminals (all five styles) join the stemline cleanly, including with ss01–ss05','Separators (colon, semicolon, x) are legible at the sizes you intend to use','Small sizes (see the size ladder) are readable at 12–24 px','The variable font looks like the statics at wght 400 and 700','.notdef (missing-character box) is acceptable (see proof sheet 4)'];
+let faces={}, family=null;
+function cmdText(f){const rev=(f.revision||'').split(' ')[0];return `cd "${'<project folder>'}"\npython3 tools/ledger.py approve --family ${f.font_id} --revision ${rev} --scope physical_proof \\\n  --reason "Visual inspection of release ${rev} done on <date>: <what you checked>"`}
+function apply(){
+  const key=$('face').value, isVF=key==='VF', size=+$('size').value;
+  $('wghtL').style.display=$('ornL').style.display=isVF?'':'none';
+  document.body.classList.toggle('dark',$('dark').checked);
+  const feats=[...document.querySelectorAll('#feats input:checked')].map(c=>`"${c.value}" 1`).join(', ');
+  const fam=faces[key].css, st=[];
+  const vs=isVF?`"wght" ${$('wght').value}, "ORNM" ${$('orn').checked?1:0}`:'normal';
+  const css=`font-family:${fam};font-variation-settings:${vs};font-feature-settings:${feats||'normal'};word-spacing:${$('ws').value}em;letter-spacing:${$('ls').value}em`;
+  $('sizeV').textContent=size+' px';$('wghtV').textContent=$('wght').value;$('wsV').textContent=$('ws').value+' em';$('lsV').textContent=$('ls').value+' em';
+  const s=$('sample'); s.style.cssText=css+`;font-size:${size}px`; s.textContent=$('text').value;
+  const lad=$('ladder'); lad.textContent='';
+  const word=($('text').value.split('\n')[0]||'THERON').slice(0,40);
+  for(const px of [12,16,24,32,48,72,96]){const d=document.createElement('div');const a=document.createElement('span');a.className='sz';a.textContent=px+' px';const b=document.createElement('span');b.style.cssText=css+`;font-size:${px}px`;b.textContent=word;d.append(a,b);lad.append(d)}
+  const grid=$('grid'); grid.textContent='';
+  const chars=[...'ABCDEFGHILMNOQRSTUVXZ',...Array.from({length:20},(_,i)=>String.fromCodePoint(0x1681+i)),'᚛','᚜',...'()<>[]{}`|:;'];
+  for(const ch of chars){const c=document.createElement('div');c.className='cell';const g=document.createElement('div');g.className='g';g.style.cssText=css.replace(/word-spacing:[^;]*;letter-spacing:[^;]*/,'')+';';g.textContent=ch;const l=document.createElement('div');l.className='c';l.textContent='U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')+(ch.charCodeAt(0)<128?'  '+ch:'');c.append(g,l);grid.append(c)}
+}
+async function init(){
+  let data; try{data=await (await fetch('/api/portfolio',{cache:'no-store'})).json()}catch(e){$('status').textContent='The ledger API is not reachable.';return}
+  family=data.fonts.find(f=>f.font_id===q.get('font_id'))||data.fonts[0];
+  const loads=[];
+  for(const a of family.artifacts){
+    const m=a.name.match(/-(Regular|Bold|OrnamentedRegular|OrnamentedBold|VF)\.ttf$/); if(!m) continue;
+    const key=m[1], css='"MCSO-'+key+'"';
+    const ff=new FontFace('MCSO-'+key,`url(${a.url})`,key==='VF'?{weight:'400 700'}:{});
+    loads.push(ff.load().then(f=>{document.fonts.add(f);faces[key]={css,sha:a.sha256,name:a.name}}).catch(()=>{}));
+  }
+  await Promise.all(loads);
+  const keys=Object.keys(NAMES).filter(k=>faces[k]); if(!keys.length){$('status').textContent='No font artifacts in the latest run.';return}
+  for(const k of keys){const o=document.createElement('option');o.value=k;o.textContent=NAMES[k];$('face').append(o)}
+  for(const f of FEATS){const l=document.createElement('label');const c=document.createElement('input');c.type='checkbox';c.value=f;if(f==='kern')c.checked=true;l.append(c,' '+f);$('feats').append(l)}
+  for(const [n,t] of Object.entries(SAMPLES)){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{$('text').value=t;apply()};$('samples').append(b,' ')}
+  for(let i=1;i<=5;i++){const im=document.createElement('img');im.src='/api/proof/'+i;im.alt='proof sheet '+i;im.onerror=()=>im.remove();$('proofs').append(im)}
+  for(const t of CHECK){const li=document.createElement('li');li.textContent=t;$('checklist').append(li)}
+  $('cmd').textContent=cmdText(family);
+  document.querySelectorAll('input,select,textarea').forEach(e=>e.addEventListener('input',apply));
+  $('status').textContent=`${family.family} — ${family.revision}, run ${family.run_id}. Fonts loaded from the ledger (hash-verified artifacts).`;
+  $('app').hidden=false; apply();
+}
+init();
+new ResizeObserver(()=>parent.postMessage({specimenHeight:document.documentElement.scrollHeight},location.origin)).observe(document.body);
+</script></body></html>

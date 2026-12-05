@@ -82,6 +82,12 @@ def snapshot(con, run, with_detail=True):
         elif k == "stage":
             ok = g["stage"] in passes
             gates.append({"label": g["label"], "required": g.get("required", True), "state": "PASS" if ok else "PENDING", "note": "Evidence recorded." if ok else "No evidence recorded; not a release gate. Reports are welcome as GitHub issues."})
+        elif k == "approve" and g["scope"] == "release":
+            rel = con.execute("SELECT rl.id,rl.version,rl.manifest_sha256,d.actor,d.created_at FROM releases rl JOIN decisions d ON d.id=rl.approved_decision_id WHERE rl.run_id=? AND rl.family_id=?", (run, r["fid"])).fetchone()
+            other = None if rel else con.execute("SELECT rl.version FROM releases rl WHERE rl.family_id=? ORDER BY rl.id DESC LIMIT 1", (r["fid"],)).fetchone()
+            gates.append({"label": g["label"], "required": g.get("required", True), "state": "PASS" if rel else "PENDING",
+                          "note": (f"Release {rel['version']} approved by {rel['actor']} on {rel['created_at']}, bound to manifest {rel['manifest_sha256'][:12]}." if rel else
+                                   f"Release {other['version']} was approved for a different run; this run has no release approval." if other else "No release recorded.")})
         elif k == "approve":
             q = "SELECT id,actor,created_at,subject_sha256 FROM effective_decisions WHERE kind='APPROVE' AND actor_type='human' AND scope=? AND family_id=?"
             d = con.execute(q + " AND subject_type='revision' AND subject_sha256=? ORDER BY id DESC LIMIT 1", (g["scope"], r["fid"], r["source_sha256"])).fetchone()
@@ -167,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         elif isinstance(body, str): body = body.encode()
         self.send_response(code)
         for k, v in (("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), ("X-Content-Type-Options", "nosniff"),
-                     ("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'"), *extra):
+                     ("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; img-src 'self' data:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'"), ("X-Frame-Options", "SAMEORIGIN"), *extra):
             self.send_header(k, v)
         self.end_headers(); self.wfile.write(body)
 
@@ -179,6 +185,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path in ("/", "/index.html"):
                 return self.send(200, (HERE / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path == "/specimen":
+                return self.send(200, (HERE / "specimen.html").read_bytes(), "text/html; charset=utf-8")
+            m = re.fullmatch(r"/api/proof/([1-9])", u.path)
+            if m:
+                con = db(); fid = one(con, "SELECT id FROM families ORDER BY id LIMIT 1"); run = latest_run(con, fid)
+                files = sorted((ROOT / "runs" / str(run) / "proofs").glob(f"{m.group(1)}-*.png")) if run else []
+                if not files: return self.send(404, {"error": "no proof sheet"})
+                return self.send(200, files[0].read_bytes(), "image/png")
             if u.path == "/api/portfolio":
                 return self.send(200, portfolio())
             if u.path == "/api/history":
