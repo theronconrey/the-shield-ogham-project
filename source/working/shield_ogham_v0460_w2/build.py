@@ -86,8 +86,8 @@ def build(bold,decor):
     cmap.update(sep.CMAP)
     cmap.update({ord('V'):'F',ord('v'):'F'})
     fb=FontBuilder(2048,isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=1200,descent=-200)
-    fb.setupNameTable({'copyright':'Copyright © 2026 Theron Conrey','familyName':fam,'styleName':style,'uniqueFontIdentifier':f'{PS}-{suffix}-{VERSION}','fullName':full,'psName':PS+'-'+suffix,'version':'Version '+VERSION,'manufacturer':'The Shield Ogham Project','designer':'Theron Conrey','designerURL':'https://conrey.org','description':'Contemporary geometric interpretation of Ogam Airenach; Book of Ballymote, folio 170r. Development specimen.','licenseDescription':'SIL Open Font License 1.1','licenseInfoURL':'https://openfontlicense.org/','sampleText':'THERON MAQI THERON AVI THERON','typographicFamily':FAMILY,'typographicSubfamily':('Ornamented ' if decor else '')+style},mac=False)
-    fb.setupOS2(version=4,sTypoAscender=1200,sTypoDescender=-200,sTypoLineGap=0,usWinAscent=1200,usWinDescent=327,usWeightClass=700 if bold else 400,fsType=0,fsSelection=(32 if bold else 64)|128,sCapHeight=1020)
+    fb.setupNameTable({'copyright':'Copyright © 2026 Theron Conrey','familyName':fam,'styleName':style,'uniqueFontIdentifier':f'{VERSION};FMBL;{PS}-{suffix}','fullName':full,'psName':PS+'-'+suffix,'version':'Version '+VERSION,'manufacturer':'Fimbul Foundry','vendorURL':'https://fimbulfoundry.com','designer':'Theron Conrey','designerURL':'https://conrey.org','description':'Contemporary geometric interpretation of Ogam Airenach; Book of Ballymote, folio 170r. Development specimen.','licenseDescription':'SIL Open Font License 1.1','licenseInfoURL':'https://openfontlicense.org/','sampleText':'THERON MAQI THERON AVI THERON','typographicFamily':FAMILY,'typographicSubfamily':('Ornamented ' if decor else '')+style},mac=False)
+    fb.setupOS2(version=4,achVendID='FMBL',sTypoAscender=1200,sTypoDescender=-200,sTypoLineGap=0,usWinAscent=1200,usWinDescent=327,usWeightClass=700 if bold else 400,fsType=0,fsSelection=(32 if bold else 64)|128,sCapHeight=1020)
     fb.setupPost(); fb.setupMaxp(); fb.font['head'].macStyle=1 if bold else 0; fb.font['head'].fontRevision=float(VERSION)
     addOpenTypeFeaturesFromString(fb.font,'languagesystem DFLT dflt; languagesystem latn dflt; languagesystem ogam dflt;\nfeature dlig { sub N G by NG; } dlig;\n'+term.FEATURES+spacing.features(sys.modules[__name__]))
     meta=newTable('meta'); raw=(ROOT/'alphabet.json').read_bytes(); meta.data={'GEOM':raw,'HASH':hashlib.sha256(raw).hexdigest().encode(),'dlng':'Ogam','slng':'Ogam, Latn'}; fb.font['meta']=meta
@@ -107,6 +107,6 @@ if __name__=='__main__':
     OUT.mkdir(exist_ok=True); files=[build(b,d) for d in (False,True) for b in (False,True)]
     c=TTCollection(); c.fonts=[TTFont(p) for p in files]; c.save(OUT/(PS+'.ttc'))
     for p in files:
-        f=TTFont(p); assert f.getBestCmap()[0x1681]=='B'; assert f['hmtx']['space'][0]==420; assert f['hmtx']['T'][0]==ADV; assert 11 not in {n.nameID for n in f['name'].names}; f.close()
+        f=TTFont(p); assert f.getBestCmap()[0x1681]=='B'; assert f['hmtx']['space'][0]==420; assert f['hmtx']['T'][0]==ADV; assert f['name'].getDebugName(11)=='https://fimbulfoundry.com'; f.close()
     issues=audit(); report='Static compilation and basic mapping/metric checks passed.\nDot clearances below 3.5 units at Bold (negative = overlap):\n'+'\n'.join(issues)+'\n'
     (OUT/'validation.txt').write_text(report); print(report)

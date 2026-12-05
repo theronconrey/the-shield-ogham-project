@@ -11,7 +11,7 @@ assert [a.axisTag for a in f['fvar'].axes]==['wght','ORNM']; assert len(f['fvar'
 assert len(TTCollection(P/(b.PS+'.ttc')).fonts)==4
 raw=(b.ROOT/'alphabet.json').read_bytes()
 for path in P.glob('*.ttf'):
- t=TTFont(path); assert t['meta'].data['GEOM']==raw; assert t['meta'].data['HASH']==hashlib.sha256(raw).hexdigest().encode(); assert t['name'].getDebugName(8)=='The Shield Ogham Project'; assert t['name'].getDebugName(12)=='https://conrey.org'; assert t['name'].getDebugName(11) is None
+ t=TTFont(path); assert t['meta'].data['GEOM']==raw; assert t['meta'].data['HASH']==hashlib.sha256(raw).hexdigest().encode(); assert t['name'].getDebugName(8)=='Fimbul Foundry'; assert t['name'].getDebugName(12)=='https://conrey.org'; assert t['name'].getDebugName(11)=='https://fimbulfoundry.com'
  for i,k in enumerate(b.G): assert t.getBestCmap()[0x1681+i]==k; assert t['hmtx'][k][0]==1680
  assert t['hmtx']['space'][0]==420
  assert t.getBestCmap()[ord('V')]=='F'
