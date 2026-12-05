@@ -11,3 +11,9 @@ __pycache__/
 wheelhouse/
 intake_zip/
 *.zip
+CLAUDE.md
+# seed data and scripts (local only)
+seed/
+seeds/
+seed_*
+*_seed.*
