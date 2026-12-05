@@ -403,7 +403,7 @@ def cmd_waive(args):
 
 def cmd_waive_carry(args):
     """Re-apply earlier human waivers to a new run's binaries when the finding (check, code, message text, tool version) is identical."""
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+    if not args.dry_run and not (sys.stdin.isatty() and sys.stdout.isatty()):
         sys.exit("refusing: waivers are human decisions and need an interactive terminal (stdin is not a TTY)")
     con = connect(); run = args.run; ver = fb_version(con, run); fam = one(con, "SELECT family_id FROM runs WHERE id=?", (run,))
     prior = {}
@@ -427,6 +427,8 @@ def cmd_waive_carry(args):
         print(f"  {key} [{scope[7:]}] x{len(files)}: {reason}")
     left = [c for c, codes, w in open_findings(con, run) if not w and c["status"] in ("FAIL", "ERROR") and (c["sha256"], c["check_def_id"]) not in {(x[0]["sha256"], x[0]["check_def_id"]) for x in todo}]
     print(f"Open FAIL/ERROR that would remain with no waiver: {len(left)}")
+    if args.dry_run:
+        print("dry run: nothing recorded"); return
     if input("type WAIVE to record these decisions as yourself: ").strip() != "WAIVE":
         sys.exit("cancelled")
     who = getpass.getuser()
@@ -448,7 +450,7 @@ def main():
     p = sub.add_parser("status"); p.add_argument("--run", type=int); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("waive"); p.add_argument("--run", type=int, required=True); p.add_argument("--check", required=True, help="tool:check_key, e.g. fontbakery:opentype/code_pages")
     p.add_argument("--code", required=True, help="FontBakery message code"); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_waive)
-    p = sub.add_parser("waive-carry"); p.add_argument("--run", type=int, required=True); p.set_defaults(fn=cmd_waive_carry)
+    p = sub.add_parser("waive-carry"); p.add_argument("--run", type=int, required=True); p.add_argument("--dry-run", action="store_true"); p.set_defaults(fn=cmd_waive_carry)
     a = ap.parse_args(); a.fn(a)
 
 
