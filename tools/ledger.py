@@ -401,6 +401,42 @@ def cmd_waive(args):
     print(f"recorded {len(targets)} waiver decisions by {who}")
 
 
+def cmd_waive_carry(args):
+    """Re-apply earlier human waivers to a new run's binaries when the finding (check, code, message text, tool version) is identical."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        sys.exit("refusing: waivers are human decisions and need an interactive terminal (stdin is not a TTY)")
+    con = connect(); run = args.run; ver = fb_version(con, run); fam = one(con, "SELECT family_id FROM runs WHERE id=?", (run,))
+    prior = {}
+    for d in con.execute("SELECT * FROM effective_decisions WHERE kind='WAIVE' AND tool_version=? AND actor_type='human'", (ver,)):
+        m = re.search(r"\[msg:([0-9a-f]{64})\]", d["reason"])
+        if m: prior.setdefault((d["check_def_id"], d["scope"], m.group(1)), d)
+    todo, seen = [], set()
+    for c, codes, waived in open_findings(con, run):
+        if waived or c["sha256"] is None or c["status"] not in ("FAIL", "ERROR", "WARN"): continue
+        h = sha((c["message"] or "").encode())
+        for code in codes:
+            d = prior.get((c["check_def_id"], f"waiver:{code}", h))
+            if d and (c["sha256"], c["check_def_id"], d["scope"]) not in seen:
+                seen.add((c["sha256"], c["check_def_id"], d["scope"])); todo.append((c, d, h))
+    if not todo:
+        sys.exit("nothing to carry")
+    print(f"Carry {len(todo)} earlier waivers (identical finding text, same tool version {ver}) to run {run}:")
+    groups = {}
+    for c, d, h in todo: groups.setdefault((c["check_key"], d["scope"], re.sub(r" \[msg:[0-9a-f]+\]", "", d["reason"])), []).append(c["filename"])
+    for (key, scope, reason), files in sorted(groups.items()):
+        print(f"  {key} [{scope[7:]}] x{len(files)}: {reason}")
+    left = [c for c, codes, w in open_findings(con, run) if not w and c["status"] in ("FAIL", "ERROR") and (c["sha256"], c["check_def_id"]) not in {(x[0]["sha256"], x[0]["check_def_id"]) for x in todo}]
+    print(f"Open FAIL/ERROR that would remain with no waiver: {len(left)}")
+    if input("type WAIVE to record these decisions as yourself: ").strip() != "WAIVE":
+        sys.exit("cancelled")
+    who = getpass.getuser()
+    for c, d, h in todo:
+        base = re.sub(r" \[msg:[0-9a-f]+\]", "", d["reason"])
+        con.execute("""INSERT INTO decisions(family_id,run_id,kind,actor,actor_type,scope,subject_type,subject_sha256,check_def_id,tool_version,reason,supersedes_id)
+                       VALUES(?,?,'WAIVE',?, 'human',?,'artifact',?,?,?,?,NULL)""", (fam, run, who, d["scope"], c["sha256"], c["check_def_id"], ver, f"{base} (carried forward from decision {d['id']}) [msg:{h}]"))
+    print(f"recorded {len(todo)} waiver decisions by {who}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__); sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").set_defaults(fn=cmd_init)
@@ -412,6 +448,7 @@ def main():
     p = sub.add_parser("status"); p.add_argument("--run", type=int); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("waive"); p.add_argument("--run", type=int, required=True); p.add_argument("--check", required=True, help="tool:check_key, e.g. fontbakery:opentype/code_pages")
     p.add_argument("--code", required=True, help="FontBakery message code"); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_waive)
+    p = sub.add_parser("waive-carry"); p.add_argument("--run", type=int, required=True); p.set_defaults(fn=cmd_waive_carry)
     a = ap.parse_args(); a.fn(a)
 
 
