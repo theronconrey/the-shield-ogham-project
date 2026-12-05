@@ -16,10 +16,6 @@ The principal reference for this project is **folio 170r**, specifically the Shi
 
 Manuscript images are credited to the Royal Irish Academy and Irish Script on Screen (DIAS).
 
-### Related design: Fionn's Window
-
-*Fege Find*, often called Fionn's Window, is a separate variant of manuscript Ogham. Hayden translates its name as Finn's ridge-pole and illustrates it in Figure 5 of the Glasgow article. It is relevant to the original circular artwork that motivated this project, but it is not part of the Shield Ogham alphabet or the current font's required glyph geometry.
-
 ## Alphabet and encoding
 
 The working font maps the four basic letter groups as follows. The orientation column describes the **project's current design convention**, not an independently certified diplomatic transcription of the folio.
@@ -77,6 +73,29 @@ These punctuation aliases and ornamental separators are modern features. Native 
 
 Sample inscription: `THERON MAQI THERON AVI THERON`. This is a modern genealogical composition inspired by historical inscription formulae, not an attested medieval text or verified historical inflection of the modern name.
 
+## Testing status and known limits
+
+Results below come from this project's own checks on **Fedora Linux**. Anything marked *not tested* may work, or may not; nobody has looked.
+
+**Tested**
+
+- Rendering and shaping: FreeType and HarfBuzz (through Pillow with Raqm); `hb-shape` old-versus-new comparison over every code point, every ordered pair, the stylistic sets and the variable axes.
+- Applications: Firefox 161 (static faces, variable weights, `ORNM`, stylistic sets, terminals) and LibreOffice 26.8 (static faces).
+- Font validity: OpenType Sanitizer, and FontBakery 1.1.0 with the Universal, OpenType, Microsoft and Adobe Fonts profiles, unconfigured. Remaining findings are recorded as owner waivers with reasons in the project's evidence database.
+
+**Not tested**
+
+macOS (CoreText), Windows (DirectWrite and GDI), Safari, Chrome, Edge, Microsoft Office, Adobe applications, mobile systems and print workflows. Platform results are **community-reported**: please file a GitHub issue using the *Platform report* form. They are welcome, and they are not a release gate.
+
+**Known limits**
+
+- **`ORNM` needs an application that supports OpenType FeatureVariations.** In LibreOffice 26.8 the variable font's weight axis works but the `ORNM` axis is ignored, so the *Ornamented* instances look plain. Use the static Ornamented faces there. Applications that cannot set custom axes will not expose `ORNM` at all.
+- **Spacing opens gaps in the stemline.** The space glyph carries the stemline. Justification, `word-spacing` and `letter-spacing` widen the advance and leave a gap (confirmed in Firefox).
+- **Latin `x` and `X` produce a separator, not a letter.** `:` and `;` are also separators. This is by design; use native Ogham characters when script semantics matter.
+- **The variable font and the static fonts are close but not identical.** They come from different stroke generators. Measured on the current build: advances equal, bounding boxes within 1 design unit, shape difference at most 3%.
+- **Family naming.** The Ornamented static faces are published under the family name *Modern Compact Shield Ogham Orn* in the legacy name fields, because the full name exceeds the 31-character limit some Windows software applies. The complete names are in the typographic name fields.
+- **Line spacing in legacy Windows software** (GDI) may look looser than in modern software, because the Windows clipping metrics are larger than the typographic ones. This is inferred from the font's metrics and has not been tested on Windows.
+
 ## Development and verification
 
 Use v0.430 as the saved design baseline and v0.460 as the last complete source handoff candidate. Later production corrections must be tracked separately and validated against the exact source and output hashes. Do not equate previous test reports with evidence for a new build.
@@ -85,9 +104,9 @@ For each new font family, define its own design contract and required release ch
 
 The local agent should obtain the manuscript reference, identify each glyph independently, record stroke count, direction, nesting and stemline relationships, and compare them with the current geometry. Record folio, crop coordinates, source URL, retrieval date, image hash and review findings. Where historical evidence is ambiguous, mark the finding unresolved rather than silently choosing a form.
 
-Run geometric validation, dot clearance checks, build compilation, binary table checks, Unicode and Latin shaping, variable instance tests, kerning and stemline continuity, rasterization, font sanitization, FontBakery and platform testing. Require visual review and physical-size proof where applicable. Log every pass, command, report, artifact and approval in the local SQL evidence database. Publish per-family reports to the dashboard. Release only against an explicit approved manifest.
+Run geometric validation, dot clearance checks, build compilation, binary table checks, Unicode and Latin shaping, variable instance tests, kerning and stemline continuity, rasterization, font sanitization and FontBakery. Platform testing is community-reported. Require visual review and physical-size proof where applicable. Log every pass, command, report, artifact and approval in the local SQL evidence database. Publish per-family reports to the dashboard. Release only against an explicit approved manifest.
 
-The current design is historically informed but not an independently certified manuscript transcription. Historical verification and cross-platform production validation remain release gates. Automated geometry tests cannot establish historical correctness or tattoo suitability.
+The current design is historically informed but not an independently certified manuscript transcription. Independent historical verification remains a release gate. Cross-platform results are community-reported and are not a release gate. Automated geometry tests cannot establish historical correctness or tattoo suitability.
 
 ## Engineering references
 
@@ -102,12 +121,14 @@ The current design is historically informed but not an independently certified m
 
 ## Project identity and licensing
 
-- Project / manufacturer: **The Shield Ogham Project**.
+- Foundry / manufacturer (name ID 8): **Fimbul Foundry**, [fimbulfoundry.com](https://fimbulfoundry.com) (vendor URL, name ID 11). Vendor ID `FMBL`: registration requested from Microsoft, not yet confirmed.
+- Project: **The Shield Ogham Project**.
 - Typeface: **Modern Compact Shield Ogham**.
 - Designer credit: Theron Conrey; [designer website](https://conrey.org).
-- Vendor URL (name ID 11) and legacy Macintosh compatible name (ID 18): omitted.
+- Copyright holder: Theron Conrey. Reserved Font Name: "Modern Compact Shield Ogham".
+- Legacy Macintosh compatible name (ID 18) and Macintosh name records: omitted.
 - Font and glyph sources: [SIL Open Font License 1.1](https://openfontlicense.org/).
 - Build software: [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html).
-- Documentation: proposed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- Documentation: proposed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (not yet decided).
 
-Final copyright attribution and Reserved Font Name declarations must match the approved license files. Historical alphabet forms and third-party manuscript images must not be claimed as original project artwork. The OFL applies to covered font software, not automatically to artwork produced using it.
+The copyright attribution and Reserved Font Name above are approved and must stay consistent with the license files. Historical alphabet forms and third-party manuscript images must not be claimed as original project artwork. The OFL applies to covered font software, not automatically to artwork produced using it.

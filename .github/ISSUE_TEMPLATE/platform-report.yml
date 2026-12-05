@@ -1,0 +1,66 @@
+name: Platform report
+description: Tell us how the fonts behave on a system or application we have not tested.
+title: "[platform] <OS> / <application>"
+labels: ["platform-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Platform results are community-reported. Please test what you actually use and describe what you saw, including when everything works.
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and version
+      placeholder: "macOS 15.2, Windows 11 24H2, Android 15, iPadOS 18 ..."
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Application and version
+      placeholder: "Word 16.89, Pages 14, Chrome 131, Safari 18, Illustrator 29 ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: file
+    attributes:
+      label: Which font file did you use?
+      options:
+        - Static TTF (Regular or Bold)
+        - Static TTF (Ornamented Regular or Ornamented Bold)
+        - TTC collection
+        - Variable TTF (ModernCompactShieldOgham-VF.ttf)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Font version and file hash (optional)
+      description: The version from the font's name table, and the SHA-256 of the file if you can compute it.
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Works as expected
+        - Works with problems
+        - Does not work
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What did you try, and what happened?
+      description: Installing, typing, the stemline joining across letters, the Ornamented look, bold, stylistic sets (ss01-ss05), terminals, the `ORNM` axis, spacing, line height, printing or PDF export.
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Sample text
+      placeholder: "THERON MAQI THERON AVI"
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot or notes
+      description: Drag an image into this box. A screenshot at a large size is the most useful evidence.

@@ -70,7 +70,7 @@ def snapshot(con, run, with_detail=True):
         stages.append({"id": stage, "label": stage_label(stage), "required": True, "state": state, "note": note})
     for ps in PROFILE["planned_stages"]:
         if ps["id"] not in passes:
-            stages.append({"id": ps["id"], "label": ps["label"], "required": True, "state": "NOT_RUN", "note": "No evidence recorded"})
+            stages.append({"id": ps["id"], "label": ps["label"], "required": ps.get("required", True), "state": "NOT_RUN", "note": "No evidence recorded"})
     out["stages"] = stages
     auto_ok = unwaived_bad == 0 and not any(s["state"] in ("FAIL", "INTERRUPTED") for s in stages if s["id"] in passes)
     gates = []
@@ -81,7 +81,7 @@ def snapshot(con, run, with_detail=True):
                           "note": "No unwaived FAIL/ERROR in this run." if auto_ok else f"{unwaived_bad} unwaived FAIL/ERROR in this run; waivers must be recorded by the owner."})
         elif k == "stage":
             ok = g["stage"] in passes
-            gates.append({"label": g["label"], "required": True, "state": "PASS" if ok else "PENDING", "note": "Evidence recorded." if ok else "No evidence recorded (needs real macOS and Windows machines)."})
+            gates.append({"label": g["label"], "required": g.get("required", True), "state": "PASS" if ok else "PENDING", "note": "Evidence recorded." if ok else "No evidence recorded; not a release gate. Reports are welcome as GitHub issues."})
         elif k == "approve":
             q = "SELECT id,actor,created_at,subject_sha256 FROM effective_decisions WHERE kind='APPROVE' AND actor_type='human' AND scope=? AND family_id=?"
             d = con.execute(q + " AND subject_type='revision' AND subject_sha256=? ORDER BY id DESC LIMIT 1", (g["scope"], r["fid"], r["source_sha256"])).fetchone()

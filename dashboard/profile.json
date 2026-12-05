@@ -8,21 +8,64 @@
     "Foundry": "Fimbul Foundry, vendor ID FMBL (registration requested, awaiting reply)",
     "Fonts license": "SIL OFL 1.1, Reserved Font Name 'Modern Compact Shield Ogham'",
     "Code license": "GPL-3.0-or-later",
-    "Historical claim": "Modern convention; independent historical review required before any historical claim"
+    "Historical claim": "Modern convention; independent historical review required before any historical claim",
+    "Platform testing": "Community-reported via GitHub issues; not a release gate (owner decision, 2026-12-05)"
   },
   "planned_stages": [
-    {"id": "platform-tests", "label": "macOS and Windows tests"},
-    {"id": "historical-review", "label": "Independent historical review"},
-    {"id": "human-proof", "label": "Visual and physical proof"},
-    {"id": "release-assembly", "label": "Release assembly"}
+    {
+      "id": "platform-tests",
+      "label": "Platform tests (community-reported)",
+      "required": false
+    },
+    {
+      "id": "historical-review",
+      "label": "Independent historical review"
+    },
+    {
+      "id": "human-proof",
+      "label": "Visual and physical proof"
+    },
+    {
+      "id": "release-assembly",
+      "label": "Release assembly"
+    }
   ],
   "gates": [
-    {"label": "Automated validation", "kind": "auto"},
-    {"label": "Platform tests (macOS, Windows)", "kind": "stage", "stage": "platform-tests"},
-    {"label": "Independent historical review", "kind": "approve", "scope": "historical"},
-    {"label": "License and attribution", "kind": "approve", "scope": "license"},
-    {"label": "Visual and physical proof", "kind": "approve", "scope": "physical_proof"},
-    {"label": "Vendor ID registered", "kind": "event", "event": "vendor_id.registered", "pending_event": "vendor_id.registration_requested"},
-    {"label": "Human release approval", "kind": "approve", "scope": "release"}
+    {
+      "label": "Automated validation",
+      "kind": "auto"
+    },
+    {
+      "label": "Platform tests (community-reported)",
+      "kind": "stage",
+      "stage": "platform-tests",
+      "required": false
+    },
+    {
+      "label": "Independent historical review",
+      "kind": "approve",
+      "scope": "historical"
+    },
+    {
+      "label": "License and attribution",
+      "kind": "approve",
+      "scope": "license"
+    },
+    {
+      "label": "Visual and physical proof",
+      "kind": "approve",
+      "scope": "physical_proof"
+    },
+    {
+      "label": "Vendor ID registered",
+      "kind": "event",
+      "event": "vendor_id.registered",
+      "pending_event": "vendor_id.registration_requested"
+    },
+    {
+      "label": "Human release approval",
+      "kind": "approve",
+      "scope": "release"
+    }
   ]
 }
