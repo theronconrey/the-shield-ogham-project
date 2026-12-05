@@ -187,7 +187,9 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 con = db(); b = con.execute("SELECT data,media_type FROM blobs WHERE sha256=?", (m.group(1),)).fetchone()
                 if not b: return self.send(404, {"error": "no such blob"})
-                return self.send(200, bytes(b["data"]), "application/octet-stream", (("Content-Disposition", f'attachment; filename="{m.group(1)[:12]}.bin"'),))
+                row = con.execute("SELECT filename FROM artifacts WHERE sha256=? ORDER BY id LIMIT 1", (m.group(1),)).fetchone()
+                fname = re.sub(r"[^A-Za-z0-9._-]", "_", row["filename"]) if row else m.group(1)[:12] + ".bin"
+                return self.send(200, bytes(b["data"]), "application/octet-stream", (("Content-Disposition", f'attachment; filename="{fname}"'),))
         except sqlite3.Error as e:
             return self.send(503, {"error": f"ledger unavailable: {e}"})
         self.send(404, {"error": "not found"})
