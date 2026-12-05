@@ -320,7 +320,7 @@ def cmd_run(args):
             if not files: continue
             pid = rec.begin(f"fontbakery-{profile}-{group}", isha)
             out_json = work / f"fb-{profile}-{group}.json"
-            rc, out, err = rec.cmd(pid, 1, [str(FB), f"check-{profile}", "--skip-network", "-n", "-C", "--json", str(out_json), *map(str, files)], work, 1800)
+            rc, out, err = rec.cmd(pid, 1, [str(FB), f"check-{profile}", "--skip-network", "-n", "-C", "-F", "--json", str(out_json), *map(str, files)], work, 1800)
             if out_json.exists():
                 rec.artifact(pid, "report", out_json, "json")
             record_fontbakery(rec, pid, out_json, arts, rc, group, profile)
@@ -342,8 +342,8 @@ def open_findings(con, run):
                             FROM latest_checks lc JOIN check_defs d ON d.id=lc.check_def_id LEFT JOIN artifacts a ON a.id=lc.subject_artifact_id
                             WHERE lc.run_id=? AND lc.status IN ('FAIL','ERROR','WARN') ORDER BY d.tool,d.check_key,a.filename""", (run,)):
         codes = (json.loads(c["actual_json"]).get("codes") if c["actual_json"] else None) or [""]
-        waived = c["sha256"] is not None and all(one(con, "SELECT 1 FROM effective_decisions WHERE kind='WAIVE' AND check_def_id=? AND subject_sha256=? AND tool_version=? AND scope=? LIMIT 1",
-                                                      (c["check_def_id"], c["sha256"], ver, f"waiver:{code}")) for code in codes)
+        waived = c["sha256"] is not None and all(one(con, "SELECT 1 FROM effective_decisions WHERE kind='WAIVE' AND check_def_id=? AND subject_sha256=? AND tool_version=? AND scope=? AND reason LIKE ? LIMIT 1",
+                                                      (c["check_def_id"], c["sha256"], ver, f"waiver:{code}", f"%[msg:{sha((c['message'] or '').encode())}]%")) for code in codes)
         rows.append((c, codes, waived))
     return rows
 
@@ -377,13 +377,14 @@ def cmd_waive(args):
         sys.exit("no open matching checks")
     print(f"WAIVE {tool}/{key} message code '{args.code}' for fontbakery {ver}\nreason: {args.reason}\nfor these exact binaries:")
     for c, _ in targets:
-        print(f"  {c['filename']}  sha256 {c['sha256']}")
+        print(f"  {c['filename']}  sha256 {c['sha256']}  message sha256 {sha((c['message'] or '').encode())[:16]}")
     if input("type WAIVE to record these decisions as yourself: ").strip() != "WAIVE":
         sys.exit("cancelled")
     who = getpass.getuser()
     for c, _ in targets:
         con.execute("""INSERT INTO decisions(family_id,run_id,kind,actor,actor_type,scope,subject_type,subject_sha256,check_def_id,tool_version,reason)
-                       VALUES(?,?,'WAIVE',?, 'human',?,'artifact',?,?,?,?)""", (fam, run, who, f"waiver:{args.code}", c["sha256"], c["check_def_id"], ver, args.reason))
+                       VALUES(?,?,'WAIVE',?, 'human',?,'artifact',?,?,?,?)""",
+                    (fam, run, who, f"waiver:{args.code}", c["sha256"], c["check_def_id"], ver, f"{args.reason} [msg:{sha((c['message'] or '').encode())}]"))
     print(f"recorded {len(targets)} waiver decisions by {who}")
 
 
