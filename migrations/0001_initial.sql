@@ -36,6 +36,15 @@ CREATE TABLE families(
   description TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
 
+CREATE TABLE faces(                             -- the variants a family ships: Regular, Bold, VF, TTC, ...
+  id INTEGER PRIMARY KEY,
+  family_id INTEGER NOT NULL REFERENCES families(id),
+  slug TEXT NOT NULL,
+  name TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('static','variable','collection')),
+  UNIQUE(family_id,slug),
+  UNIQUE(id,family_id));
+
 CREATE TABLE revisions(
   id INTEGER PRIMARY KEY,
   family_id INTEGER NOT NULL REFERENCES families(id),
@@ -149,7 +158,8 @@ CREATE TABLE artifacts(
   filename TEXT NOT NULL,
   sha256 TEXT NOT NULL REFERENCES blobs(sha256),
   format TEXT,                                  -- 'static-ttf','vf-ttf','ttc','json','png',...
-  style TEXT,                                   -- 'Regular','OrnamentedBold','VF',...
+  style TEXT,                                   -- free-text label as the tool reported it
+  face_id INTEGER REFERENCES faces(id),         -- which variant this is, when role='font'
   UNIQUE(pass_id,role,filename));
 CREATE INDEX artifacts_sha ON artifacts(sha256);
 
@@ -287,6 +297,11 @@ WHEN NEW.subject_artifact_id IS NOT NULL AND (
   IS NOT (SELECT r.family_id FROM passes p JOIN runs r ON r.id=p.run_id WHERE p.id=NEW.pass_id))
 BEGIN SELECT RAISE(ABORT,'check subject artifact belongs to a different family'); END;
 
+CREATE TRIGGER artifacts_face_same_family BEFORE INSERT ON artifacts
+WHEN NEW.face_id IS NOT NULL AND (SELECT family_id FROM faces WHERE id=NEW.face_id)
+  IS NOT (SELECT r.family_id FROM passes p JOIN runs r ON r.id=p.run_id WHERE p.id=NEW.pass_id)
+BEGIN SELECT RAISE(ABORT,'artifact face belongs to a different family'); END;
+
 -- evidence is append-only: no UPDATE or DELETE
 CREATE TRIGGER blobs_ro_u BEFORE UPDATE ON blobs BEGIN SELECT RAISE(ABORT,'blobs are immutable'); END;
 CREATE TRIGGER blobs_ro_d BEFORE DELETE ON blobs BEGIN SELECT RAISE(ABORT,'blobs are immutable'); END;
@@ -325,13 +340,14 @@ CREATE VIEW run_check_summary AS
 CREATE VIEW check_history AS
   SELECT f.slug AS family, rev.label AS revision, r.id AS run_id, lc.stage,
          d.tool, d.check_key, lc.case_key, lc.status, lc.severity, lc.message,
-         a.format, a.style, a.sha256 AS subject_sha256, lc.id AS check_id
+         a.format, a.style, fc.slug AS face, a.sha256 AS subject_sha256, lc.id AS check_id
   FROM latest_checks lc
   JOIN runs r ON r.id=lc.run_id
   JOIN families f ON f.id=r.family_id
   JOIN revisions rev ON rev.id=r.revision_id
   JOIN check_defs d ON d.id=lc.check_def_id
-  LEFT JOIN artifacts a ON a.id=lc.subject_artifact_id;
+  LEFT JOIN artifacts a ON a.id=lc.subject_artifact_id
+  LEFT JOIN faces fc ON fc.id=a.face_id;
 
 -- decisions still in force: not superseded or revoked, not expired
 CREATE VIEW effective_decisions AS
