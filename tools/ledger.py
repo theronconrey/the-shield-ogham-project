@@ -439,6 +439,27 @@ def cmd_waive_carry(args):
     print(f"recorded {len(todo)} waiver decisions by {who}")
 
 
+APPROVE_SCOPES = ("design", "license", "historical", "physical_proof")
+
+
+def cmd_approve(args):
+    """Record a human APPROVE bound to one revision's exact source hash. Release approvals are bound to a manifest and are not handled here."""
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        sys.exit("refusing: approvals are human decisions and need an interactive terminal (stdin is not a TTY)")
+    con = connect()
+    rev = con.execute("SELECT r.*,f.slug FROM revisions r JOIN families f ON f.id=r.family_id WHERE f.slug=? AND r.label=?", (args.family, args.revision)).fetchone()
+    if not rev:
+        sys.exit("unknown family/revision")
+    print(f"APPROVE scope '{args.scope}' for {rev['slug']} revision {rev['label']} ({rev['kind']})\n  source sha256 {rev['source_sha256']}\n  git commit {rev['git_commit']}\n  reason: {args.reason}")
+    print("This approval applies to exactly this source hash; any later revision needs its own.")
+    if input("type APPROVE to record this decision as yourself: ").strip() != "APPROVE":
+        sys.exit("cancelled")
+    who = getpass.getuser()
+    did = con.execute("""INSERT INTO decisions(family_id,kind,actor,actor_type,scope,subject_type,subject_sha256,reason)
+                         VALUES(?,'APPROVE',?, 'human',?,'revision',?,?)""", (rev["family_id"], who, args.scope, rev["source_sha256"], args.reason)).lastrowid
+    print(f"recorded decision {did}: APPROVE {args.scope} for {rev['label']} by {who}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__); sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").set_defaults(fn=cmd_init)
@@ -450,6 +471,8 @@ def main():
     p = sub.add_parser("status"); p.add_argument("--run", type=int); p.set_defaults(fn=cmd_status)
     p = sub.add_parser("waive"); p.add_argument("--run", type=int, required=True); p.add_argument("--check", required=True, help="tool:check_key, e.g. fontbakery:opentype/code_pages")
     p.add_argument("--code", required=True, help="FontBakery message code"); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_waive)
+    p = sub.add_parser("approve"); p.add_argument("--family", required=True); p.add_argument("--revision", required=True)
+    p.add_argument("--scope", required=True, choices=APPROVE_SCOPES); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_approve)
     p = sub.add_parser("waive-carry"); p.add_argument("--run", type=int, required=True); p.add_argument("--dry-run", action="store_true"); p.set_defaults(fn=cmd_waive_carry)
     a = ap.parse_args(); a.fn(a)
 
