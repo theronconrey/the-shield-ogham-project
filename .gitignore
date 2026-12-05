@@ -1,23 +1,12 @@
+# Generic build/run artifacts only. Machine-local patterns live in .git/info/exclude.
 state/
-.venv/
 runs/
 dist/
+.venv/
+.venv-fontbakery/
+wheelhouse/
 __pycache__/
 *.pyc
 *.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
-.venv-fontbakery/
-wheelhouse/
-intake_zip/
-*.zip
-CLAUDE.md
-# seed data and scripts (local only)
-seed/
-seeds/
-seed_*
-*_seed.*
-
-# local-only: backup script and Claude skills
-tools/backup.sh
-.claude/
