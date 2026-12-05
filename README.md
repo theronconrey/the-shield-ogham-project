@@ -1,3 +1,5 @@
+![THERON MAQI THERON AVI THERON in Modern Compact Shield Ogham](docs/banner.png)
+
 
 The principal reference for this project is **folio 170r**, specifically the Shield Ogham example reproduced as Figure 2 in Deborah Hayden's University of Glasgow article. Shield Ogham places the strokes above the stemline, using curved forms in different orientations to distinguish letter groups. Hayden explains that these forms resemble the boss of a shield. The first group, B L F S N, uses upward-facing arches.
 
