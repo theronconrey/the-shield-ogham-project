@@ -238,7 +238,7 @@ def record_fontbakery(rec, pid, jpath: Path, arts, rc, group, profile):
     for s in data["sections"]:
         for c in s["checks"]:
             status = c["result"] if c["result"] in ("PASS", "FAIL", "WARN", "SKIP", "INFO", "ERROR") else "ERROR"
-            codes = sorted({str(l["message"].get("code") or "") for l in c.get("logs", []) if isinstance(l.get("message"), dict)})
+            codes = sorted({str(l["message"].get("code") or "nocode") for l in c.get("logs", []) if isinstance(l.get("message"), dict)})
             msg = "; ".join(f'{l["status"]}:{l["message"].get("code", "")}: {l["message"].get("message", "")}' if isinstance(l["message"], dict) else f'{l["status"]}: {l["message"]}' for l in c.get("logs", []))
             fn = c.get("filename")
             rec.check(pid, "fontbakery", fb_check_key(c["key"]), status, c.get("description"), artifact=arts.get(fn), case=f"file={fn}" if fn else "",
@@ -328,7 +328,7 @@ def cmd_run(args):
         print("shaping-matrix:", rec.end(pid))
 
     # 5. FontBakery (unconfigured; statics as one family, VF separately)
-    for profile in ("universal", "opentype"):
+    for profile in ("universal", "opentype", "microsoft", "adobefonts"):
         for group, files in (("statics", statics), ("vf", [vf] if vf else [])):
             if not files: continue
             pid = rec.begin(f"fontbakery-{profile}-{group}", isha)
