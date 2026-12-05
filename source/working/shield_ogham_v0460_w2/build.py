@@ -22,7 +22,12 @@ TERMINAL_FEATHER_TOP=25
 TERMINAL_FEATHER_BOTTOM=-25
 def points(path):
     a=list(map(float,re.findall(NUM,path))); return [(a[i],-a[i+1]) for i in range(0,len(a),2)]
+def notdef_geometry(w):
+    # Hollow rectangle: 1680 advance, sidebearings 120, extent -300..996 font units, stroke about 65 (Regular) to 79 (Bold).
+    t=w*1.55
+    return box(10,-25,130,83).difference(box(10+t,-25+t,130-t,83-t))
 def shape(key,w,decor):
+    if key=='.notdef': return notdef_geometry(w)
     if key in term.NAMES:
         paths,(a,b)=term.paths(key)
         parts=[box(a,-w/2,b,w/2)]

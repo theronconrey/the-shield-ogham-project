@@ -85,7 +85,18 @@ def clip_poly_y(poly, y_min=None, y_max=None):
         poly=clip_against(poly, inside, intersect)
     return poly
 
+def notdef_glyph(w):
+    # Same rectangle as build.notdef_geometry: outer clockwise, inner counter-clockwise, 8 points at every weight.
+    pen=TTGlyphPen(None); k=w*1.55
+    outer=[(10,-25),(10,83),(130,83),(130,-25)]
+    inner=[(10+k,-25+k),(130-k,-25+k),(130-k,83-k),(10+k,83-k)]
+    for pts in (outer,inner):
+        pts=[(round(x*SCALE),round(y*SCALE)) for x,y in pts]
+        pen.moveTo(pts[0]); [pen.lineTo(q) for q in pts[1:]]; pen.closePath()
+    return pen.glyph()
+
 def glyph(key,w):
+    if key=='.notdef': return notdef_glyph(w)
     pen=TTGlyphPen(None); decor=key.endswith('.orn'); key=key.removesuffix('.orn')
     if key in term.NAMES:
         paths,(a,b)=term.paths(key)
