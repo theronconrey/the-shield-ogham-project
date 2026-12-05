@@ -460,6 +460,97 @@ def cmd_approve(args):
     print(f"recorded decision {did}: APPROVE {args.scope} for {rev['label']} by {who}")
 
 
+# ---------------------------------------------------------------- releases
+RELEASE_LICENSE_FILES = ("OFL.txt",)
+
+
+def release_gate(con, run):
+    """Return (family_id, revision_row, problems) for a run being considered for release."""
+    r = con.execute("SELECT r.*,rev.label,rev.source_sha256 FROM runs r JOIN revisions rev ON rev.id=r.revision_id WHERE r.id=?", (run,)).fetchone()
+    if not r:
+        sys.exit("unknown run")
+    problems = []
+    bad = [c for c, codes, w in open_findings(con, run) if c["status"] in ("FAIL", "ERROR") and not w]
+    if bad: problems.append(f"{len(bad)} unwaived FAIL/ERROR in run {run}")
+    if any(p["state"] in ("FAIL", "ERROR", "INTERRUPTED", "RUNNING") and p["stage"] in ("build", "binaries", "legacy-tests", "ots", "vf-static-tolerance", "shaping-matrix") for p in con.execute("SELECT stage,state FROM latest_passes WHERE run_id=?", (run,))):
+        problems.append("a non-FontBakery stage did not pass")
+    if not con.execute("SELECT 1 FROM effective_decisions WHERE kind='APPROVE' AND actor_type='human' AND scope='license' AND subject_type='revision' AND subject_sha256=? AND family_id=?", (r["source_sha256"], r["family_id"])).fetchone():
+        problems.append(f"no human license APPROVE bound to revision {r['label']} (source {r['source_sha256'][:12]})")
+    return r, problems
+
+
+def cmd_release_manifest(args):
+    """Build and store the release manifest for a run (no authority: approval is a separate human step)."""
+    con = connect(); r, problems = release_gate(con, args.run)
+    from fontTools.ttLib import TTFont
+    import io
+    files = []
+    for a in con.execute("SELECT a.filename,a.sha256,a.format FROM artifacts a JOIN passes p ON p.id=a.pass_id WHERE p.run_id=? AND a.role='font' ORDER BY a.filename", (args.run,)):
+        data = one(con, "SELECT data FROM blobs WHERE sha256=?", (a["sha256"],))
+        if a["format"] != "ttc":
+            t = TTFont(io.BytesIO(data))
+            if t["name"].getDebugName(5) != f"Version {args.version}" or abs(float(t["head"].fontRevision) - float(args.version)) > 0.0001:
+                problems.append(f"{a['filename']}: version fields do not match {args.version}")
+        files.append({"path": a["filename"], "role": "font", "sha256": a["sha256"]})
+    for name in RELEASE_LICENSE_FILES:
+        h = one(con, "SELECT sha256 FROM revision_files WHERE revision_id=? AND path=?", (r["revision_id"], name))
+        if not h: problems.append(f"{name} missing from the revision")
+        else: files.append({"path": name, "role": "license", "sha256": h})
+    if problems:
+        print("NOT READY:"); [print("  -", x) for x in problems]; sys.exit(1)
+    snap = one(con, "SELECT snapshot_json FROM toolchains WHERE id=?", (r["toolchain_id"],))
+    manifest = {"family": one(con, "SELECT slug FROM families WHERE id=?", (r["family_id"],)), "version": args.version, "revision": r["label"], "source_sha256": r["source_sha256"],
+                "run_id": args.run, "toolchain": json.loads(snap), "files": sorted(files, key=lambda f: f["path"])}
+    raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
+    h = blob(con, raw, "application/json")
+    print(raw.decode()); print(f"manifest sha256 {h}\nstored as a blob; nothing is released or approved yet.")
+
+
+def cmd_approve_release(args):
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        sys.exit("refusing: approvals are human decisions and need an interactive terminal (stdin is not a TTY)")
+    con = connect(); raw = one(con, "SELECT data FROM blobs WHERE sha256=?", (args.manifest,))
+    if raw is None: sys.exit("no such manifest blob")
+    m = json.loads(raw); fam = one(con, "SELECT id FROM families WHERE slug=?", (m["family"],))
+    print(f"APPROVE RELEASE {m['family']} {m['version']} (revision {m['revision']}, run {m['run_id']})\nmanifest sha256 {args.manifest}")
+    for f in m["files"]: print(f"  {f['role']:8} {f['path']}  {f['sha256'][:16]}...")
+    print("This approves exactly these files. Nothing is published by this command.")
+    if input("type APPROVE RELEASE to record this decision as yourself: ").strip() != "APPROVE RELEASE":
+        sys.exit("cancelled")
+    who = getpass.getuser()
+    did = con.execute("""INSERT INTO decisions(family_id,kind,actor,actor_type,scope,subject_type,subject_sha256,reason)
+                         VALUES(?,'APPROVE',?, 'human','release','release_manifest',?,?)""", (fam, who, args.manifest, args.reason)).lastrowid
+    print(f"recorded decision {did}: APPROVE release by {who}")
+
+
+def cmd_release(args):
+    """Record the release (the database trigger refuses it without a matching human approval) and export files locally."""
+    con = connect(); raw = one(con, "SELECT data FROM blobs WHERE sha256=?", (args.manifest,))
+    if raw is None: sys.exit("no such manifest blob")
+    m = json.loads(raw); fam = one(con, "SELECT id FROM families WHERE slug=?", (m["family"],))
+    d = con.execute("SELECT id FROM effective_decisions WHERE kind='APPROVE' AND actor_type='human' AND scope='release' AND subject_type='release_manifest' AND subject_sha256=? AND family_id=? ORDER BY id DESC", (args.manifest, fam)).fetchone()
+    if not d: sys.exit("no effective human release APPROVE for this manifest hash; run approve-release in a terminal")
+    r, problems = release_gate(con, m["run_id"])
+    if problems: sys.exit("run no longer qualifies: " + "; ".join(problems))
+    con.execute("BEGIN")
+    try:
+        rid = con.execute("INSERT INTO releases(family_id,run_id,version,manifest_sha256,approved_decision_id) VALUES(?,?,?,?,?)", (fam, m["run_id"], m["version"], args.manifest, d["id"])).lastrowid
+        for f in m["files"]: con.execute("INSERT INTO release_files VALUES(?,?,?,?)", (rid, f["path"], f["role"], f["sha256"]))
+        con.execute("UPDATE runs SET state='RELEASED' WHERE id=?", (m["run_id"],))
+        con.execute("INSERT INTO events(family_id,run_id,actor,actor_type,kind,payload_json) VALUES(?,?,?,?,?,?)", (fam, m["run_id"], "ledger.py", "system", "release.recorded", json.dumps({"release_id": rid, "version": m["version"], "manifest_sha256": args.manifest})))
+        con.execute("COMMIT")
+    except Exception:
+        con.execute("ROLLBACK"); raise
+    out = ROOT / "dist" / f"{m['family']}-{m['version']}"; out.mkdir(parents=True, exist_ok=True)
+    lines = []
+    for f in m["files"]:
+        data = one(con, "SELECT data FROM blobs WHERE sha256=?", (f["sha256"],))
+        assert sha(data) == f["sha256"]
+        (out / f["path"]).write_bytes(data); lines.append(f"{f['sha256']}  {f['path']}\n")
+    (out / "SHA256SUMS").write_text("".join(lines)); (out / "manifest.json").write_bytes(raw)
+    print(f"release {rid} recorded ({m['version']}, approval decision {d['id']}); files exported and hash-verified in {out}\nNothing has been published.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__); sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init").set_defaults(fn=cmd_init)
@@ -473,6 +564,9 @@ def main():
     p.add_argument("--code", required=True, help="FontBakery message code"); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_waive)
     p = sub.add_parser("approve"); p.add_argument("--family", required=True); p.add_argument("--revision", required=True)
     p.add_argument("--scope", required=True, choices=APPROVE_SCOPES); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_approve)
+    p = sub.add_parser("release-manifest"); p.add_argument("--run", type=int, required=True); p.add_argument("--version", required=True); p.set_defaults(fn=cmd_release_manifest)
+    p = sub.add_parser("approve-release"); p.add_argument("--manifest", required=True); p.add_argument("--reason", required=True); p.set_defaults(fn=cmd_approve_release)
+    p = sub.add_parser("release"); p.add_argument("--manifest", required=True); p.set_defaults(fn=cmd_release)
     p = sub.add_parser("waive-carry"); p.add_argument("--run", type=int, required=True); p.add_argument("--dry-run", action="store_true"); p.set_defaults(fn=cmd_waive_carry)
     a = ap.parse_args(); a.fn(a)
 
