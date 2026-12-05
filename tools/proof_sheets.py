@@ -41,3 +41,8 @@ sheet([(f"OrnamentedBold, features {f or 'none'}: {t}", S("OrnamentedBold"), 62,
 V = dist / f"{N}VF.ttf"
 sheet([(f"VF wght={w} ORNM={o}", V, 62, NAME, None, [w, o]) for w in (400, 550, 700) for o in (0, 1)], 1500, "3-variable.png", "Sheet 3: variable font (rvrn applies ORNM if the shaper supports FeatureVariations)")
 sheet([(".notdef (unmapped U+E000, U+4E00, U+2603)", S("Regular"), 110, "一☃ A", None, None), (".notdef Bold", S("Bold"), 110, "一☃ A", None, None)], 1500, "4-notdef.png", "Sheet 4: .notdef")
+rows = []
+for face in ("Regular", "Bold", "OrnamentedBold"):
+    rows.append((f"{face}: ordinary spaces", S(face), 62, "THERON MAQI AVI THERON", None, None))
+    rows.append((f"{face}: colon (:), semicolon (;) and x as separators", S(face), 62, "THERON:MAQI;AVIxTHERON", None, None))
+sheet(rows, 1500, "5-separators.png", "Sheet 5: ornamental word separators (colon = two dots, semicolon = two crosses, x = one cross)")
