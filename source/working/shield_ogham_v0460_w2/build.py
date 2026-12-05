@@ -68,7 +68,7 @@ def finish_tables(font):
     font['maxp'].maxStackElements=max(font['maxp'].maxStackElements,2)
 def build(bold,decor):
     w=4.25 if bold else 3.5; style='Bold' if bold else 'Regular'; suffix=('Ornamented' if decor else '')+style
-    fam=FAMILY+(' Ornamented' if decor else '')
+    fam=FAMILY+(' Orn' if decor else ''); full=FAMILY+' '+('Ornamented ' if decor else '')+style
     order=['.notdef','space','break']+list(G)+term.NAMES+sep.NAMES; glyphs={}; metrics={}
     for k in order:
         geo=shape(k,w,decor); glyphs[k]=outline(geo); adv=420 if k in ('space','break',*sep.NAMES) else 840 if k in term.NAMES else ADV
@@ -81,7 +81,7 @@ def build(bold,decor):
     cmap.update(sep.CMAP)
     cmap.update({ord('V'):'F',ord('v'):'F'})
     fb=FontBuilder(2048,isTTF=True); fb.setupGlyphOrder(order); fb.setupCharacterMap(cmap); fb.setupGlyf(glyphs); fb.setupHorizontalMetrics(metrics); fb.setupHorizontalHeader(ascent=1200,descent=-200)
-    fb.setupNameTable({'copyright':'Copyright © 2026 Theron Conrey','familyName':fam,'styleName':style,'uniqueFontIdentifier':f'{PS}-{suffix}-{VERSION}','fullName':fam+' '+style,'psName':PS+'-'+suffix,'version':'Version '+VERSION,'manufacturer':'The Shield Ogham Project','designer':'Theron Conrey','designerURL':'https://conrey.org','description':'Contemporary geometric interpretation of Ogam Airenach; Book of Ballymote, folio 170r. Development specimen.','licenseDescription':'SIL Open Font License 1.1','licenseInfoURL':'https://openfontlicense.org/','sampleText':'THERON MAQI THERON AVI THERON','typographicFamily':FAMILY,'typographicSubfamily':('Ornamented ' if decor else '')+style},mac=False)
+    fb.setupNameTable({'copyright':'Copyright © 2026 Theron Conrey','familyName':fam,'styleName':style,'uniqueFontIdentifier':f'{PS}-{suffix}-{VERSION}','fullName':full,'psName':PS+'-'+suffix,'version':'Version '+VERSION,'manufacturer':'The Shield Ogham Project','designer':'Theron Conrey','designerURL':'https://conrey.org','description':'Contemporary geometric interpretation of Ogam Airenach; Book of Ballymote, folio 170r. Development specimen.','licenseDescription':'SIL Open Font License 1.1','licenseInfoURL':'https://openfontlicense.org/','sampleText':'THERON MAQI THERON AVI THERON','typographicFamily':FAMILY,'typographicSubfamily':('Ornamented ' if decor else '')+style},mac=False)
     fb.setupOS2(version=4,sTypoAscender=1200,sTypoDescender=-200,sTypoLineGap=0,usWinAscent=1200,usWinDescent=327,usWeightClass=700 if bold else 400,fsType=0,fsSelection=(32 if bold else 64)|128,sCapHeight=1020)
     fb.setupPost(); fb.setupMaxp(); fb.font['head'].macStyle=1 if bold else 0; fb.font['head'].fontRevision=float(VERSION)
     addOpenTypeFeaturesFromString(fb.font,'languagesystem DFLT dflt; languagesystem latn dflt; languagesystem ogam dflt;\nfeature dlig { sub N G by NG; } dlig;\n'+term.FEATURES+spacing.features(sys.modules[__name__]))
