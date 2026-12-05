@@ -1,0 +1,3 @@
+Static compilation and basic mapping/metric checks passed.
+Dot clearances below 3.5 units at Bold (negative = overlap):
+
