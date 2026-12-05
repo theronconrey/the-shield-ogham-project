@@ -1,0 +1,28 @@
+{
+  "profile": "Geometric stemline / variable (wght, ORNM)",
+  "requirements": {
+    "Source": "Design contract frozen in AGENT_SPEC section 1; changes need owner approval",
+    "Skeleton": "108 x 85, advance 140 (1680 font units), UPM 2048",
+    "Axes": "wght 400-700, ORNM 0-1 (rvrn FeatureVariations)",
+    "Stemline": "Continuous across letters and space",
+    "Foundry": "Fimbul Foundry, vendor ID FMBL (registration requested, awaiting reply)",
+    "Fonts license": "SIL OFL 1.1, Reserved Font Name 'Modern Compact Shield Ogham'",
+    "Code license": "GPL-3.0-or-later",
+    "Historical claim": "Modern convention; independent historical review required before any historical claim"
+  },
+  "planned_stages": [
+    {"id": "platform-tests", "label": "macOS and Windows tests"},
+    {"id": "historical-review", "label": "Independent historical review"},
+    {"id": "human-proof", "label": "Visual and physical proof"},
+    {"id": "release-assembly", "label": "Release assembly"}
+  ],
+  "gates": [
+    {"label": "Automated validation", "kind": "auto"},
+    {"label": "Platform tests (macOS, Windows)", "kind": "stage", "stage": "platform-tests"},
+    {"label": "Independent historical review", "kind": "approve", "scope": "historical"},
+    {"label": "License and attribution", "kind": "approve", "scope": "license"},
+    {"label": "Visual and physical proof", "kind": "approve", "scope": "physical_proof"},
+    {"label": "Vendor ID registered", "kind": "event", "event": "vendor_id.registered", "pending_event": "vendor_id.registration_requested"},
+    {"label": "Human release approval", "kind": "approve", "scope": "release"}
+  ]
+}
