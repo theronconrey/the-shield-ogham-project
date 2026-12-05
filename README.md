@@ -2,7 +2,7 @@
 
 # The Shield Ogham Project
 
-The Shield Ogham Project develops **Modern Compact Shield Ogham**, an open font that renders the Ogham alphabet in a shield-style form inspired by the Shield Ogham example in the Book of Ballymote. It covers the native Ogham letters (U+1681–U+1694) and the feather marks, with Latin keyboard aliases, selectable terminal styles, and an optional ornament mode that fills negative space with dots. The font ships as static TTFs, a TrueType Collection and a variable font, released under the SIL Open Font License. The alphabet is a modern design convention, not a claim of historical accuracy or certification. Each build and check is recorded as durable evidence in a local SQLite ledger.
+The Shield Ogham Project develops **Modern Compact Shield Ogham**, an open font that renders the Ogham alphabet in a shield-style form inspired by the Shield Ogham example in the Book of Ballymote. It covers the native Ogham letters (U+1681–U+1694) and the feather marks, with Latin keyboard aliases, selectable terminal styles, and an optional ornament mode that fills negative space with dots. The font ships as static TTFs, a TrueType Collection and a variable font, released under the SIL Open Font License. The alphabet is a modern design convention, not a claim of historical accuracy or certification.
 
 ## Primary and scholarly references
 
