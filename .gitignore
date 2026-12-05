@@ -17,3 +17,7 @@ seed/
 seeds/
 seed_*
 *_seed.*
+
+# local-only: backup script and Claude skills
+tools/backup.sh
+.claude/
